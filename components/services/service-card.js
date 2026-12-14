@@ -7,6 +7,11 @@ export function ServiceCard({ service, onEdit, onDelete }) {
   return (
     <Card className="overflow-hidden">
       <div className="relative h-48 w-full bg-gray-100">
+        {service.showOnHome && (
+          <span className="absolute top-2 left-2 z-10 rounded-full bg-purple-700 px-2 py-0.5 text-xs font-medium text-white">
+            Home page · {service.homeOrder}
+          </span>
+        )}
         {service.imageUrl ? (
           <img
             src={loadImageURI(service.imageUrl)}
@@ -20,13 +25,16 @@ export function ServiceCard({ service, onEdit, onDelete }) {
         )}
       </div>
       <CardContent className="p-4">
-        <div className="flex justify-between items-start mb-4">
-          <div>
-            <CardTitle className="mb-2">{service.name}</CardTitle>
+        <div className="mb-4 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <CardTitle className="mb-2 break-words">{service.name}</CardTitle>
+            {!service.isActive && (
+              <div className="text-xs text-amber-600 mb-1">Hidden from the app</div>
+            )}
             <div className="text-sm text-gray-500 mb-2">
               Category: {service.category}
             </div>
-            <div className="text-sm">
+            <div className="text-sm break-words">
               {service.description ? (
                 service.description.length > 100 ? (
                   `${service.description.substring(0, 100)}...`

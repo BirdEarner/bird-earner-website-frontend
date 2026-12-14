@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Search, Mail, MoreVertical, Ban, CheckCircle, Building, MapPin, Users } from "lucide-react";
+import { Search, Mail, MoreVertical, Ban, CheckCircle, Building, MapPin, Users, FlaskConical } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { adminClientApi, loadImageURI } from "@/services/api";
+import { adminClientApi, adminUserApi, loadImageURI } from "@/services/api";
 import { useAdminAuth } from "@/hooks/AdminAuthContext";
 
 export default function ClientsPage() {
@@ -34,7 +34,8 @@ export default function ClientsPage() {
   const [clients, setClients] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
-  const { getToken } = useAdminAuth();
+  const { getToken, adminUser } = useAdminAuth();
+  const isSuperAdmin = adminUser?.role === "superadmin";
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
   const [selectedClient, setSelectedClient] = useState(null);
@@ -123,6 +124,44 @@ export default function ClientsPage() {
     }
   };
 
+  const handleToggleTestAccount = async (client) => {
+    if (!client?.userId) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Missing user id for this client.",
+      });
+      return;
+    }
+    const nextValue = !client.is_test_account;
+    try {
+      const token = getToken();
+      const response = await adminUserApi.setTestAccount(token, client.userId, nextValue);
+      if (!response.success) {
+        throw new Error(response.message || "Failed to update test account");
+      }
+      setClients((prev) =>
+        prev.map((c) =>
+          c.$id === client.$id ? { ...c, is_test_account: nextValue } : c
+        )
+      );
+      toast({
+        title: "Success",
+        description: nextValue
+          ? "Marked as test account (sandbox payments)"
+          : "Removed test account (live payments)",
+        variant: "success",
+      });
+    } catch (error) {
+      console.error("Error updating test account:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to update test account status.",
+      });
+    }
+  };
+
   // Since filtering and pagination are now handled by the backend,
   // we can use the clients directly without client-side filtering
   const currentClients = clients;
@@ -200,6 +239,7 @@ export default function ClientsPage() {
                 <th className="px-3 py-2 text-left text-sm font-medium text-purple-600">Location</th>
                 <th className="px-3 py-2 text-left text-sm font-medium text-purple-600">Assigned Freelancers</th>
                 <th className="px-3 py-2 text-left text-sm font-medium text-purple-600">XP Level</th>
+                <th className="px-3 py-2 text-left text-sm font-medium text-purple-600">Account</th>
                 <th className="px-3 py-2 text-left text-sm font-medium text-purple-600">Status</th>
                 <th className="px-3 py-2 text-right text-sm font-medium text-purple-600">Actions</th>
               </tr>
@@ -268,6 +308,24 @@ export default function ClientsPage() {
                   </td>
                   <td className="px-3 py-2 text-sm">
                     <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${
+                        client.is_test_account
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-slate-100 text-slate-700"
+                      }`}
+                    >
+                      {client.is_test_account ? (
+                        <>
+                          <FlaskConical className="h-3 w-3" />
+                          Test
+                        </>
+                      ) : (
+                        "Real"
+                      )}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 text-sm">
+                    <span
                       className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${client.currently_available
                         ? "bg-green-100 text-green-700"
                         : "bg-red-100 text-red-700"
@@ -283,7 +341,7 @@ export default function ClientsPage() {
                           <MoreVertical className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-40">
+                      <DropdownMenuContent align="end" className="w-52">
                         <DropdownMenuItem className="flex items-center gap-2">
                           <Mail className="h-4 w-4" />
                           <span>Contact</span>
@@ -304,6 +362,19 @@ export default function ClientsPage() {
                             </>
                           )}
                         </DropdownMenuItem>
+                        {isSuperAdmin && (
+                          <DropdownMenuItem
+                            className="flex items-center gap-2"
+                            onClick={() => handleToggleTestAccount(client)}
+                          >
+                            <FlaskConical className="h-4 w-4" />
+                            <span>
+                              {client.is_test_account
+                                ? "Remove test account"
+                                : "Mark as test account"}
+                            </span>
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </td>

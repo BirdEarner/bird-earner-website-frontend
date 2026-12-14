@@ -473,7 +473,7 @@ export default function HomePromosPage() {
                   <img
                     src={loadImageURI(promo.imageUrl)}
                     alt={promo.title}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                   />
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center text-purple-300">
@@ -598,7 +598,7 @@ export default function HomePromosPage() {
                 <img
                   src={previewUrl}
                   alt="Preview"
-                  className="mt-2 w-full max-h-48 object-cover rounded-lg border"
+                  className="mt-2 w-full aspect-video object-contain bg-purple-50 rounded-lg border"
                 />
               ) : null}
             </div>

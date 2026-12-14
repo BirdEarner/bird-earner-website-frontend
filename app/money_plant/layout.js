@@ -37,7 +37,7 @@ export default function Layout({ children }) {
   return (
     <SidebarProvider defaultOpen={true}>
       <SuperAdminSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0 overflow-x-hidden">
         <div className="flex h-14 items-center gap-4 border-b border-purple-200 bg-purple-50/80 px-6 backdrop-blur">
           <SidebarTrigger className="text-purple-600 hover:bg-purple-100" />
           <div className="flex-1" />

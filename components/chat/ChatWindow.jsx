@@ -8,10 +8,16 @@ import { FileIcon, ImageIcon, Download } from "lucide-react";
 
 export function ChatWindow() {
     const { messages, activeThreadId, conversations } = useChat();
-    const { user } = useAuth();
+    const { user, role } = useAuth();
     const scrollRef = useRef(null);
 
     const activeConv = conversations.find(c => c.id === activeThreadId);
+    const otherPartyName = role?.active === 'client'
+        ? (activeConv?.otherUser?.user?.fullName || activeConv?.freelancerName || "Freelancer")
+        : (activeConv?.otherUser?.user?.fullName || activeConv?.clientName || "Client");
+    const otherPartyPhoto = role?.active === 'client'
+        ? (activeConv?.otherUser?.profilePhoto || activeConv?.freelancerPhoto)
+        : (activeConv?.otherUser?.profilePhoto || activeConv?.clientPhoto);
 
     useEffect(() => {
         if (scrollRef.current) {
@@ -79,19 +85,19 @@ export function ChatWindow() {
         <div className="flex-1 flex flex-col bg-gray-50 overflow-hidden">
             {/* Header */}
             <div className="p-4 bg-white border-b border-purple-100 flex items-center gap-3">
-                {activeConv?.clientPhoto || activeConv?.freelancerPhoto ? (
+                {otherPartyPhoto ? (
                     <img
-                        src={activeConv.clientPhoto || activeConv.freelancerPhoto}
+                        src={otherPartyPhoto}
                         alt="Profile"
                         className="h-10 w-10 rounded-full object-cover border border-purple-200"
                     />
                 ) : (
                     <div className="h-10 w-10 rounded-full bg-purple-600 flex items-center justify-center text-white font-semibold text-sm">
-                        {(activeConv?.clientName || activeConv?.freelancerName || "?").charAt(0).toUpperCase()}
+                        {otherPartyName.charAt(0).toUpperCase()}
                     </div>
                 )}
                 <div>
-                    <h3 className="font-bold text-purple-900 leading-tight">{activeConv?.clientName || activeConv?.freelancerName}</h3>
+                    <h3 className="font-bold text-purple-900 leading-tight">{otherPartyName}</h3>
                     <p className="text-[11px] text-purple-600 font-medium">{activeConv?.jobTitle}</p>
                 </div>
             </div>

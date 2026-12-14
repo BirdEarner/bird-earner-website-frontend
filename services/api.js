@@ -418,6 +418,29 @@ export const contactApi = {
   },
 };
 
+// Admin user flags (superadmin)
+export const adminUserApi = {
+  setTestAccount: async (token, userId, isTestAccount) => {
+    const response = await fetch(
+      `${baseUrl}/api/admin/users/${encodeURIComponent(userId)}/test-account`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ isTestAccount: Boolean(isTestAccount) }),
+        credentials: "include",
+      }
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to update test account status");
+    }
+    return data;
+  },
+};
+
 // Admin Client Management API
 export const adminClientApi = {
   // Get all clients with enhanced details for admin panel
@@ -679,6 +702,36 @@ export const adminServiceApi = {
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to update service");
+      }
+      return await response.json();
+    } catch (error) {
+      console.error("API Error:", error);
+      throw error;
+    }
+  },
+
+  // Set only the home page pick and order (used by the drag and drop table)
+  setHomeOrder: async (token, serviceId, showOnHome, homeOrder) => {
+    try {
+      const response = await fetch(
+        `${baseUrl}/api/admin/services/${serviceId}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            showOnHome: Boolean(showOnHome),
+            homeOrder: Number(homeOrder) || 0,
+          }),
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          credentials: 'include'
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || "Failed to update home page order");
       }
       return await response.json();
     } catch (error) {

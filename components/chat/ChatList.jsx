@@ -2,16 +2,25 @@
 
 import React from 'react';
 import { useChat } from "@/hooks/ChatContext";
+import { useAuth } from "@/hooks/AuthContext";
 import { formatDistanceToNow } from "date-fns";
 import { Search, User } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 export function ChatList() {
     const { conversations, selectThread, activeThreadId, conversationsLoading } = useChat();
+    const { role } = useAuth();
     const [searchQuery, setSearchQuery] = React.useState("");
 
+    const otherPartyName = (conv) => {
+        if (role?.active === 'client') {
+            return conv.otherUser?.user?.fullName || conv.freelancerName || "Freelancer";
+        }
+        return conv.otherUser?.user?.fullName || conv.clientName || "Client";
+    };
+
     const filteredConversations = conversations.filter(conv => {
-        const name = (conv.clientName || conv.freelancerName || "").toLowerCase();
+        const name = otherPartyName(conv).toLowerCase();
         const jobTitle = (conv.jobTitle || "").toLowerCase();
         const query = searchQuery.toLowerCase();
         return name.includes(query) || jobTitle.includes(query);
@@ -69,7 +78,7 @@ export function ChatList() {
                                     />
                                 ) : (
                                     <div className="h-12 w-12 rounded-full bg-purple-600 flex items-center justify-center text-white font-semibold">
-                                        {(conv.clientName || conv.freelancerName || "?").charAt(0).toUpperCase()}
+                                        {otherPartyName(conv).charAt(0).toUpperCase()}
                                     </div>
                                 )}
                                 {conv.status === 'NEW' && <div className="absolute top-0 right-0 h-3 w-3 bg-green-500 border-2 border-white rounded-full" />}
@@ -77,7 +86,7 @@ export function ChatList() {
                             <div className="flex-1 text-left min-w-0">
                                 <div className="flex justify-between items-baseline gap-2">
                                     <h3 className="font-semibold text-purple-900 truncate">
-                                        {conv.clientName || conv.freelancerName}
+                                        {otherPartyName(conv)}
                                     </h3>
                                     <span className="text-[10px] text-purple-400 whitespace-nowrap">
                                         {conv.lastMessageAt ? formatDistanceToNow(new Date(conv.lastMessageAt), { addSuffix: false }) : ''}

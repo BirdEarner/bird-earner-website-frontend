@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Search, Mail, MoreVertical, Ban, CheckCircle, DollarSign, Briefcase, GraduationCap, Star, MapPin, MessageSquare, Building2, Users } from "lucide-react";
+import { Search, Mail, MoreVertical, Ban, CheckCircle, DollarSign, Briefcase, GraduationCap, Star, MapPin, MessageSquare, Building2, Users, FlaskConical } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,7 +28,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { adminFreelancerApi, loadImageURI } from "@/services/api";
+import { adminFreelancerApi, adminUserApi, loadImageURI } from "@/services/api";
 
 export default function FreelancersPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -39,7 +39,8 @@ export default function FreelancersPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
   const { toast } = useToast();
-  const { getToken } = useAdminAuth();
+  const { getToken, adminUser } = useAdminAuth();
+  const isSuperAdmin = adminUser?.role === "superadmin";
   const [isAssignmentsOpen, setIsAssignmentsOpen] = useState(false);
 
   useEffect(() => {
@@ -66,6 +67,44 @@ export default function FreelancersPage() {
     fetchFreelancers();
     return () => { ignore = true; };
   }, [currentPage, searchQuery, getToken]);
+
+  const handleToggleTestAccount = async (freelancer) => {
+    if (!freelancer?.userId) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Missing user id for this freelancer.",
+      });
+      return;
+    }
+    const nextValue = !freelancer.is_test_account;
+    try {
+      const token = getToken();
+      const response = await adminUserApi.setTestAccount(token, freelancer.userId, nextValue);
+      if (!response.success) {
+        throw new Error(response.message || "Failed to update test account");
+      }
+      setFreelancers((prev) =>
+        prev.map((f) =>
+          f.$id === freelancer.$id ? { ...f, is_test_account: nextValue } : f
+        )
+      );
+      toast({
+        title: "Success",
+        description: nextValue
+          ? "Marked as test account (sandbox payments)"
+          : "Removed test account (live payments)",
+        variant: "success",
+      });
+    } catch (error) {
+      console.error("Error updating test account:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to update test account status.",
+      });
+    }
+  };
 
   const handleUpdateAvailability = async (freelancerId, newAvailability) => {
     try {
@@ -168,6 +207,7 @@ export default function FreelancersPage() {
                 <th className="px-3 py-2 text-left text-sm font-medium text-purple-600">Assigned Clients</th>
                 <th className="px-3 py-2 text-left text-sm font-medium text-purple-600">Bank Details</th>
                 <th className="px-3 py-2 text-left text-sm font-medium text-purple-600">Earnings</th>
+                <th className="px-3 py-2 text-left text-sm font-medium text-purple-600">Account</th>
                 <th className="px-3 py-2 text-left text-sm font-medium text-purple-600">Status</th>
                 <th className="px-3 py-2 text-right text-sm font-medium text-purple-600">Actions</th>
               </tr>
@@ -311,6 +351,24 @@ export default function FreelancersPage() {
                   </td>
                   <td className="px-3 py-2 text-sm">
                     <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${
+                        freelancer.is_test_account
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-slate-100 text-slate-700"
+                      }`}
+                    >
+                      {freelancer.is_test_account ? (
+                        <>
+                          <FlaskConical className="h-3 w-3" />
+                          Test
+                        </>
+                      ) : (
+                        "Real"
+                      )}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 text-sm">
+                    <span
                       className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${freelancer.currently_available
                           ? "bg-green-100 text-green-700"
                           : "bg-red-100 text-red-700"
@@ -326,7 +384,7 @@ export default function FreelancersPage() {
                           <MoreVertical className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-40">
+                      <DropdownMenuContent align="end" className="w-52">
                         <DropdownMenuItem className="flex items-center gap-2">
                           <Mail className="h-4 w-4" />
                           <span>Contact</span>
@@ -351,6 +409,19 @@ export default function FreelancersPage() {
                             </>
                           )}
                         </DropdownMenuItem>
+                        {isSuperAdmin && (
+                          <DropdownMenuItem
+                            className="flex items-center gap-2"
+                            onClick={() => handleToggleTestAccount(freelancer)}
+                          >
+                            <FlaskConical className="h-4 w-4" />
+                            <span>
+                              {freelancer.is_test_account
+                                ? "Remove test account"
+                                : "Mark as test account"}
+                            </span>
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </td>

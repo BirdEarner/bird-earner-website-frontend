@@ -20,8 +20,13 @@ export const ChatProvider = ({ children }) => {
 
         setConversationsLoading(true);
         try {
-            const roleId = role.active === 'client' ? role.clientData?.id : role.freelancerData?.id;
-            if (!roleId) return;
+            const roleId = role.active === 'client'
+                ? (role.clientData?.id || user.client?.id)
+                : (role.freelancerData?.id || user.freelancer?.id);
+            if (!roleId) {
+                setConversations([]);
+                return;
+            }
 
             const endpoint = role.active === 'client'
                 ? `${API_BASE_URL}/api/chats/conversations/client/${roleId}`
@@ -30,10 +35,13 @@ export const ChatProvider = ({ children }) => {
             const res = await fetch(endpoint, { credentials: 'include' });
             const data = await res.json();
             if (data.success) {
-                setConversations(data.data);
+                setConversations(Array.isArray(data.data) ? data.data : []);
+            } else {
+                setConversations([]);
             }
         } catch (err) {
             console.error("Error fetching conversations:", err);
+            setConversations([]);
         } finally {
             setConversationsLoading(false);
         }
@@ -61,9 +69,15 @@ export const ChatProvider = ({ children }) => {
         const activeConv = conversations.find(c => c.id === activeThreadId);
         if (!activeConv) return;
 
-        // Determine receiver
-        const receiverId = role.active === 'client' ? activeConv.freelancerUserId : activeConv.clientUserId;
+        const receiverId = role.active === 'client'
+            ? (activeConv.freelancerUserId || activeConv.otherUser?.userId || activeConv.otherUser?.user?.id)
+            : (activeConv.clientUserId || activeConv.otherUser?.userId || activeConv.otherUser?.user?.id);
         const senderType = role.active === 'client' ? 'CLIENT' : 'FREELANCER';
+
+        if (!receiverId) {
+            console.error('SendMessage - Receiver ID not found for thread', activeThreadId, activeConv);
+            throw new Error('Receiver ID not found');
+        }
 
         try {
             const res = await fetch(`${API_BASE_URL}/api/chats/message`, {
@@ -88,6 +102,7 @@ export const ChatProvider = ({ children }) => {
                 fetchConversations();
                 return data.data;
             }
+            throw new Error(data.message || 'Failed to send message');
         } catch (err) {
             console.error("Error sending message:", err);
             throw err;
